@@ -47,7 +47,7 @@
 
     <div class="abstract span">
       <div class="lead">Abstract</div>
-      <p>Chest radiography is among the most common diagnostic imaging exams worldwide, yet expert interpretation remains slow, costly, and unevenly available. The NIH ChestX-ray14 database — 112,120 frontal radiographs from 30,805 patients, each weakly labelled with up to fourteen thoracic pathologies mined from radiology reports — makes it possible to study image-level pathology classification at hospital scale. We implement and compare two convolutional networks under a single fixed protocol: a residual CNN with Squeeze-and-Excitation attention trained entirely from scratch, and a DenseNet-121 adapted from ImageNet by transfer learning, following the CheXNet design. Both share one backbone and two output heads, so a single forward pass yields a fourteen-class multi-label prediction and a binary Normal/Abnormal decision. On the held-out validation split the transfer-learned DenseNet reaches a macro-averaged AUC-ROC of 0.846, marginally above the published CheXNet benchmark of 0.841, while the from-scratch network reaches 0.814 with no pretrained weights. Both runs share identical preprocessing (CLAHE, label smoothing), making the comparison fully controlled. We report per-class results, examine where the models agree and differ, and discuss the data, modelling, and infrastructure limits that bound them. All training runs on free cloud GPUs from a reproducible, tested, continuously integrated code base. The results are encouraging, but fully automated classification of chest radiographs from weakly supervised, report-mined labels remains hard.</p>
+      <p>Chest radiography is among the most common diagnostic imaging exams worldwide, yet expert interpretation remains slow, costly, and unevenly available. The NIH ChestX-ray14 database — 112,120 frontal radiographs from 30,805 patients, each weakly labelled with up to fourteen thoracic pathologies mined from radiology reports — makes it possible to study image-level pathology classification at hospital scale. We implement and compare two convolutional networks on the same data split and tasks: a residual CNN with Squeeze-and-Excitation attention trained entirely from scratch, and a DenseNet-121 adapted from ImageNet by transfer learning, following the CheXNet design. Both share one backbone and two output heads, so a single forward pass yields a fourteen-class multi-label prediction and a binary Normal/Abnormal decision. On the held-out validation split the transfer-learned DenseNet reaches a macro-averaged AUC-ROC of 0.846, while the from-scratch network reaches 0.814 with no pretrained weights. Only the from-scratch run used CLAHE and label smoothing; a later DenseNet run with both reached 0.831, so when both models use them the gap is 1.7 points. We report per-class results, examine where the models agree and differ, and discuss the data, modelling, and infrastructure limits that bound them. All training runs on free cloud GPUs from a reproducible, tested, continuously integrated code base. The results are encouraging, but fully automated classification of chest radiographs from weakly supervised, report-mined labels remains hard.</p>
       <hr class="hair">
     </div>
 
@@ -55,7 +55,7 @@
     <p>Deep convolutional networks trained on large annotated image collections have driven substantial gains in recognition, detection, and segmentation. Medical imaging has begun to benefit from the same paradigm, but it poses extra difficulties: pathological findings are often small and low-contrast relative to the full image, expert annotation is expensive, and ground-truth labels are frequently mined from free-text reports rather than verified by region-level markup.</p>
     <p>Chest radiography is a natural testbed. It is the most common imaging exam in clinical practice, and a system that flags likely pathologies and separates normal from abnormal films would help radiologists prioritise their reading lists and extend basic screening to settings without specialist coverage. This motivation underlies the NIH ChestX-ray14 release (Wang et al., 2017) and the subsequent CheXNet result (Rajpurkar et al., 2017), which reported radiologist-level pneumonia detection and established DenseNet-121 as the reference architecture for this database.</p>
     <p>The course brief requires two models on a shared dataset — one trained <i>from scratch</i> and one built with an alternative paradigm (transfer learning) — together with an explicit quantitative comparison. We frame the problem as two complementary supervised tasks on the same images. In the <b>multi-label</b> task the network predicts an independent probability for each of the fourteen pathologies; the labels are not mutually exclusive, so a single film may simultaneously show Effusion, Infiltration, and Atelectasis. This is the harder, clinically richer task and our primary evaluation target. In the <b>binary</b> task the network predicts a single Normal-versus-Abnormal score indicating whether any finding is present — the screening task, and a useful auxiliary signal on the shared features.</p>
-    <p>Both tasks are solved by one network with two heads on a shared backbone, so a single forward pass produces both predictions. This keeps the architecture comparison controlled: only the backbone changes, while task formulation, loss, data, and evaluation are held fixed. Throughout, we adopt the area under the ROC curve, macro-averaged over the fourteen pathologies, as the primary metric. AUC-ROC is threshold-independent and robust to severe class imbalance, and it is the measure reported by prior work on ChestX-ray14. Accuracy would be uninformative: a classifier that always predicts the absence of the rarest pathology, Hernia (prevalence well below 1%), scores over 99% accuracy on that class while detecting nothing of clinical value.</p>
+    <p>Both tasks are solved by one network with two heads on a shared backbone, so a single forward pass produces both predictions. This keeps the architecture comparison simple: the design changes only the backbone, while task formulation, loss, data, and evaluation are shared (§5.3 lists where the reported runs differ). Throughout, we adopt the area under the ROC curve, macro-averaged over the fourteen pathologies, as the primary metric. AUC-ROC is threshold-independent and robust to severe class imbalance, and it is the measure reported by prior work on ChestX-ray14. Accuracy would be uninformative: a classifier that always predicts the absence of the rarest pathology, Hernia (prevalence well below 1%), scores over 99% accuracy on that class while detecting nothing of clinical value.</p>
 
   </div>
   <div class="foot"><span>CheXVision · Project Report</span><span class="pg">1</span></div>
@@ -91,7 +91,7 @@
 
     <figure class="span framed">
       <img src="../assets/CheXVision_Fig1_pipeline.png" alt="End-to-end data and training pipeline">
-      <figcaption><span class="lab">Figure 1.</span> The end-to-end pipeline. <b>Top lane:</b> the one-time data build and per-run input pipeline, from the pinned 320×320 Hugging Face dataset through the deterministic split and the augmentation stack. <b>Bottom lane:</b> the per-epoch training loop, from the dual-head forward pass through the combined weighted-BCE loss, gradient accumulation, and best-checkpoint upload to the model hub.</figcaption>
+      <figcaption><span class="lab">Figure 1.</span> The end-to-end pipeline. <b>Top lane:</b> the one-time data build and per-run input pipeline, from the pinned 320×320 Hugging Face dataset through the deterministic split and augmentation (CLAHE optional). <b>Bottom lane:</b> the per-epoch training loop, from the dual-head forward pass through the combined weighted-BCE loss, gradient accumulation, and best-checkpoint upload to the model hub.</figcaption>
     </figure>
 
   </div>
@@ -104,10 +104,10 @@
 
     <h2 class="sec span"><span class="n">3</span>Methodology</h2>
     <h3 class="sub"><span class="n">3.1</span>Dual-head, single-backbone design</h3>
-    <p>Both models share an identical output design. A shared backbone extracts a feature vector once, and two small linear heads read from it: a multi-label head producing fourteen logits with an independent sigmoid per pathology, and a binary head producing a single Normal-versus-Abnormal logit. This choice is deliberate. Computing both tasks from shared features is cheaper than training two separate networks; the binary task acts as an auxiliary signal that regularises the shared representation; and, most importantly for the comparison, it isolates the variable under study. When we compare the from-scratch model against the DenseNet, only the backbone differs — heads, loss, data, and evaluation are held constant.</p>
+    <p>Both models share an identical output design. A shared backbone extracts a feature vector once, and two small linear heads read from it: a multi-label head producing fourteen logits with an independent sigmoid per pathology, and a binary head producing a single Normal-versus-Abnormal logit. This choice is deliberate. Computing both tasks from shared features is cheaper than training two separate networks; the binary task acts as an auxiliary signal that regularises the shared representation; and, most importantly for the comparison, it limits the design difference between the from-scratch model and the DenseNet to the backbone — heads, loss, data, and evaluation are shared; §5.3 lists where the reported runs differ in their settings.</p>
 
     <h3 class="sub"><span class="n">3.2</span>Training procedure</h3>
-    <p>Every component below is implemented in raw PyTorch, without a high-level training framework, so each decision is explicit and defensible. The settings are shared by both models except where Section 4.3 notes the two-phase schedule specific to the DenseNet.</p>
+    <p>Every component below is implemented in raw PyTorch, without a high-level training framework, so each decision is explicit and defensible. The settings are shared by both models except for the two-phase schedule specific to the DenseNet (Section 4.3) and the differences listed in Section 5.3.</p>
 
     <table class="tbl-tight">
       <caption><span class="lab">Table 2.</span> Shared training configuration and the rationale for each choice.</caption>
@@ -146,7 +146,7 @@
         <tr><td>ImageNet norm</td><td>Required by the pretrained DenseNet; applied to both models so inputs match.</td></tr>
       </tbody>
     </table>
-    <p>The code base also implements two optional, config-driven enhancements. CLAHE performs local contrast enhancement in LAB space to expose low-contrast findings, and label smoothing (ε=0.1) regularises against the noisy, report-mined labels. The final DenseNet checkpoint used both; the from-scratch checkpoint predates them — we flag this difference explicitly in Section 5.3, and closing the gap is the first item of future work.</p>
+    <p>The code base also implements two optional, config-driven enhancements. CLAHE performs local contrast enhancement in LAB space to expose low-contrast findings, and label smoothing (ε=0.1) regularises against the noisy, report-mined labels. The reported from-scratch checkpoint used both; the reported DenseNet checkpoint predates them — we flag this difference explicitly in Section 5.3.</p>
 
   </div>
   <div class="foot"><span>CheXVision · Project Report</span><span class="pg">3</span></div>
@@ -168,7 +168,7 @@
 
     <p>The stem applies a 7×7 convolution at stride 2 followed by batch normalization, ReLU, and 3×3 max-pooling, capturing low-level edges and textures while reducing resolution fourfold. Four residual stages of depth [3, 4, 6, 3] follow. We chose ResNet-50 depth over a lighter [2,2,2,2] (ResNet-18) baseline because classifying fourteen simultaneous, often co-occurring signals needs more representational capacity, and the extra depth (about 23M against 11M parameters) is capacity worth its training cost. Each residual block is two 3×3 convolutions with a skip connection; the residual paths give gradients a short route and are what make a network this deep trainable at all, while batch normalization on every convolution stabilises training and permits a higher learning rate.</p>
     <p>After each block, a Squeeze-and-Excitation module global-average-pools the feature map to a per-channel descriptor, learns per-channel importance through a small two-layer bottleneck with a sigmoid gate, and rescales the channels — channel-wise feature selection. A global average pool with dropout (0.5) then collapses the spatial dimensions without learned parameters, far less prone to overfitting than a large flatten-and-dense layer, and the dual heads (Linear 512→14 and Linear 512→1) read from the pooled vector. Convolutions use Kaiming (He) initialisation for the ReLU stack and the linear heads use Xavier; correct variance scaling is essential when training a deep network from random weights.</p>
-    <p>SE attention suits this problem well. Different pathologies activate different channels — the texture that signals Emphysema is not the one that signals Cardiomegaly. SE modules let the network amplify disease-relevant channels and suppress background channels per image, the kind of channel competition multi-label medical imaging creates, at negligible parameter cost (Hu et al., 2018). Training 23 million parameters from random initialisation on a noisy, imbalanced dataset is genuinely demanding — the network must learn edges, textures, and anatomy before disease, with no head start from natural-image pretraining. In return it provides a clean baseline against which the value of ImageNet transfer can be measured precisely (Section 5).</p>
+    <p>SE attention suits this problem well. Different pathologies activate different channels — the texture that signals Emphysema is not the one that signals Cardiomegaly. SE modules let the network amplify disease-relevant channels and suppress background channels per image, the kind of channel competition multi-label medical imaging creates, at negligible parameter cost (Hu et al., 2018). Training 23 million parameters from random initialisation on a noisy, imbalanced dataset is genuinely demanding — the network must learn edges, textures, and anatomy before disease, with no head start from natural-image pretraining. In return it provides a baseline against which the value of ImageNet transfer can be measured (Section 5).</p>
 
   </div>
   <div class="foot"><span>CheXVision · Project Report</span><span class="pg">4</span></div>
@@ -187,7 +187,7 @@
     </figure>
 
     <p>Three properties motivate this choice. <b>Dense connectivity</b> maximises feature reuse, strengthens gradient flow, and reaches strong accuracy with fewer parameters than a comparable ResNet — well suited to a free-GPU budget. <b>ImageNet pretraining</b> transfers well: low-level edges, gradients, and texture detectors are domain-agnostic, letting the network adapt to radiographic structure rather than relearn vision from scratch. Finally, the backbone is <b>proven on this exact data</b>: CheXNet reported a macro AUC-ROC of 0.841 with a single-head DenseNet-121, giving a literature-anchored target.</p>
-    <p>We adapt the backbone minimally for the dual-head design. The original 1000-class classifier is replaced by a shared projection layer (Linear 1024→512, ReLU, dropout 0.3) that maps the 1024-dimensional global-average-pooled output down to the 512-dimensional space shared with Model 1, followed by the same two task heads. This bridge layer is the only randomly initialised component; all backbone weights carry ImageNet features into training. The resulting trainable parameter count is approximately 7.9 million — the full backbone plus bridge and heads — against 23 million for the from-scratch model, yet it outperforms it by over four AUC points (Section 5).</p>
+    <p>We adapt the backbone minimally for the dual-head design. The original 1000-class classifier is replaced by a shared projection layer (Linear 1024→512, ReLU, dropout 0.3) that maps the 1024-dimensional global-average-pooled output down to the 512-dimensional space shared with Model 1, followed by the same two task heads. This bridge layer is the only randomly initialised component; all backbone weights carry ImageNet features into training. The resulting trainable parameter count is approximately 7.9 million — the full backbone plus bridge and heads — against 23 million for the from-scratch model, yet it outperforms it by 3.2 AUC points in the reported runs (Section 5).</p>
 
   </div>
   <div class="foot"><span>CheXVision · Project Report</span><span class="pg">5</span></div>
@@ -209,7 +209,7 @@
     <p>All numbers below are measured on the held-out validation split at each model's best checkpoint, selected by macro AUC-ROC. The multi-label task is evaluated with per-class and macro AUC-ROC, the binary task with AUC-ROC and F1.</p>
 
     <h3 class="sub"><span class="n">5.1</span>Overall comparison</h3>
-    <p>Table 4 reports the headline metrics. The transfer-learned DenseNet is higher on every metric, reaching a macro AUC-ROC of 0.846 against 0.814 for the from-scratch network — a gain of 3.2 points. It also converges faster, reaching its best checkpoint at epoch 18 against epoch 41, despite fewer trainable parameters. The DenseNet edges past the CheXNet reference of 0.841, which we read as confirmation that our pipeline is sound rather than a meaningful improvement over that work.</p>
+    <p>Table 4 reports the headline metrics. The transfer-learned DenseNet is higher on every metric, reaching a macro AUC-ROC of 0.846 against 0.814 for the from-scratch network — a gain of 3.2 points. A later DenseNet run with the same CLAHE and label-smoothing settings as the from-scratch run reached 0.831, so when both models use them the gap is 1.7 points. The reported DenseNet also converges faster, reaching its best checkpoint at epoch 18 against epoch 41, despite fewer trainable parameters. The published CheXNet result of 0.841 is a reference value only: it comes from that work's own test split, ours from the validation split that also selected the checkpoint, so the two cannot be ranked.</p>
 
     <table class="nb">
       <caption><span class="lab">Table 4.</span> Validation-split performance at each model's best checkpoint. Higher is better for all metrics except the epoch.</caption>
@@ -263,8 +263,8 @@
         <tr><td>Phys. / eff. batch</td><td>24 / 96 (×4)</td><td>24 / 96 (×4)</td></tr>
         <tr><td>Mixed precision</td><td>enabled</td><td>enabled</td></tr>
         <tr><td>Epochs / patience</td><td>100 / 15</td><td>60 / 15</td></tr>
-        <tr><td>CLAHE</td><td>enabled</td><td>enabled</td></tr>
-        <tr><td>Label smoothing</td><td>0.1</td><td>0.1</td></tr>
+        <tr><td>CLAHE</td><td>enabled</td><td>not used</td></tr>
+        <tr><td>Label smoothing</td><td>0.1</td><td>not used</td></tr>
         <tr><td>Best epoch</td><td>41</td><td>18</td></tr>
         <tr><td>Compute</td><td>Kaggle T4/P100</td><td>Kaggle T4/P100</td></tr>
       </tbody>
@@ -278,24 +278,24 @@
 <section class="page" data-screen-label="p8">
   <div class="cols">
 
-    <p class="small">Both runs share identical preprocessing (CLAHE in LAB space, label smoothing ε=0.1), making this a fully controlled comparison. The 3.2-point AUC gap is attributable to the backbone and initialisation, not preprocessing differences.</p>
+    <p class="small">Only the from-scratch run used CLAHE (in LAB space) and label smoothing (ε=0.1). The 3.2-point AUC gap therefore cannot be attributed to the backbone and initialisation alone; when both models use these settings it is 1.7 points (§5.1).</p>
 
     <h3 class="sub"><span class="n">5.4</span>Inference-time enhancements</h3>
     <p>The evaluation and demo paths add two techniques at no training cost. <b>Test-time augmentation</b> averages the sigmoid probabilities over four views (original, horizontal flip, and ±7° rotations), reducing prediction variance. A <b>two-model ensemble</b> then averages the test-time-augmented probabilities of both models; because a from-scratch CNN and a pretrained DenseNet have different inductive biases and fail on different images, averaging their outputs is a standard, reliable way to recover a small amount of macro AUC over either alone.</p>
 
     <h2 class="sec span"><span class="n">6</span>Discussion</h2>
-    <p>What this project delivers is a controlled image-level classification comparison, not a clinical pathology detector. Holding data, task formulation, heads, loss, preprocessing, and evaluation fixed, the backbone and its initialisation are the sole key variables — which isolates the architecture and pretraining effect cleanly. Transfer learning outperforms from-scratch training by 3.2 macro AUC-ROC points while converging 2.3× faster and training fewer parameters. This is the expected outcome, reproduced cleanly on 112,120 medical images under a fully identical protocol. The from-scratch model is not a failure: at 0.814 macro AUC-ROC it has learned genuine pathology signal, and it grounds the transfer-learning gain in a concrete, controlled number.</p>
+    <p>What this project delivers is an image-level classification comparison, not a clinical pathology detector. Data, task formulation, heads, and evaluation are shared, but the reported runs differ in CLAHE, label smoothing, and training schedule as well as in the backbone and its initialisation. Transfer learning outperforms from-scratch training by 3.2 macro AUC-ROC points in the reported runs, and by 1.7 when both use CLAHE and label smoothing, while converging 2.3× faster and training fewer parameters. This is the expected outcome, reproduced on 112,120 medical images. The from-scratch model is not a failure: at 0.814 macro AUC-ROC it has learned genuine pathology signal, and it grounds the transfer-learning gain in a concrete number.</p>
 
     <table class="span">
       <caption><span class="lab">Table 7.</span> Qualitative comparison of the two models along the dimensions relevant to the brief.</caption>
       <thead><tr><th style="width:18%">Dimension</th><th>Model 1 — Custom CNN (scratch)</th><th>Model 2 — DenseNet-121 (transfer)</th></tr></thead>
       <tbody>
-        <tr><td><b>Performance</b></td><td>0.8141 macro AUC — useful without pretraining, but clearly below the transfer model.</td><td>0.8459 macro AUC; best classifier in this comparison, above the CheXNet 0.841 reference.</td></tr>
+        <tr><td><b>Performance</b></td><td>0.8141 macro AUC — useful without pretraining, but clearly below the transfer model.</td><td>0.8459 macro AUC; best classifier in this comparison (CheXNet's 0.841 is a reference value, not a ranking).</td></tr>
         <tr><td><b>Convergence</b></td><td>Best at epoch 41; must learn vision from scratch first.</td><td>Best at epoch 18; starts from ImageNet features and adapts rather than learning from zero.</td></tr>
         <tr><td><b>Parameters</b></td><td>≈23 M, all trained on X-rays.</td><td>≈7.9 M trainable on a dense backbone; more accurate with fewer trainable weights.</td></tr>
         <tr><td><b>Data efficiency</b></td><td>Trained on the full 78k split; lower-data behaviour not ablated.</td><td>Converges sooner with ImageNet features; a lower-data advantage is plausible but untested.</td></tr>
-        <tr><td><b>Transparency</b></td><td>Every weight explainable from first principles; an ideal controlled baseline.</td><td>Inherits ImageNet priors that are powerful but less transparent.</td></tr>
-        <tr><td><b>Best role</b></td><td>Controlled baseline for quantifying the value of ImageNet pretraining on this data.</td><td>Best model for demo and comparison; not a clinical deployment model.</td></tr>
+        <tr><td><b>Transparency</b></td><td>Every weight explainable from first principles; an ideal baseline.</td><td>Inherits ImageNet priors that are powerful but less transparent.</td></tr>
+        <tr><td><b>Best role</b></td><td>Baseline for quantifying the value of ImageNet pretraining on this data.</td><td>Best model for demo and comparison; not a clinical deployment model.</td></tr>
       </tbody>
     </table>
 
@@ -313,14 +313,14 @@
       <li><b>Moderate performance ceiling.</b> The DenseNet reaches 0.846 macro AUC; binary AUC is 0.787 and F1 is 0.674. Informative, but not clinically actionable without further validation.</li>
       <li><b>Label noise.</b> ChestX-ray14 labels are report-mined rather than annotator-verified, placing a hard ceiling on AUC — especially for diffuse findings such as Infiltration and Pneumonia.</li>
       <li><b>Validation figures only.</b> All metrics are from the checkpoint-selection split; the 22,000-image test partition is held out and should be evaluated before any external claim.</li>
-      <li><b>Single training run per model.</b> No hyperparameter sweep, no cross-validation, and no repeat runs — stochasticity in optimisation means reported differences carry no confidence intervals.</li>
+      <li><b>Single training run per configuration.</b> No hyperparameter sweep, no cross-validation, and no repeat runs — stochasticity in optimisation means reported differences carry no confidence intervals.</li>
       <li><b>No external validation; educational use only.</b> Trained on one institution's distribution; performance will degrade on different equipment or populations. Predictions must not substitute for professional medical judgement.</li>
     </ul>
 
     <h3 class="sub"><span class="n">6.2</span>Future work</h3>
     <ul>
       <li>Compute final held-out test metrics with per-class confidence intervals.</li>
-      <li>Repeat each run at least once to estimate variance and attach confidence intervals to the 1.7-point gap.</li>
+      <li>Repeat each run at least once to estimate variance and attach confidence intervals to the gap: 3.2 points between the reported runs, 1.7 between the runs that both use CLAHE and label smoothing.</li>
       <li>Add Grad-CAM saliency overlays and quantify the ensemble's AUC gain; tune per-class decision thresholds for the screening task.</li>
       <li>Run longer experiments on university hardware and test higher-resolution input (448×448) for subtle findings such as nodules.</li>
       <li>Pursue lesion localisation if suitable annotated data becomes available — a distinct task from the current image-level classifier.</li>
@@ -330,7 +330,7 @@
     <p>The cloud-first pipeline is a project strength: NIH source → Kaggle preprocessing → Hugging Face dataset → training kernels → model hub and Space demo. Runs are fully deterministic; hyperparameters live in versioned YAML; every push triggers ruff linting, 51 pytest unit tests, and mypy type checking; artefacts upload automatically to the hub.</p>
 
     <h2 class="sec span"><span class="n">7</span>Conclusion</h2>
-    <p>We compared a custom SE-ResNet trained from scratch (0.814 macro AUC-ROC) against a DenseNet-121 adapted by transfer learning (0.846) on the 112,120-image NIH ChestX-ray14 database. Both solve a fourteen-class multi-label task and a binary screening task through a shared backbone with two heads, under identical preprocessing. The transfer-learned model edges past the CheXNet reference and converges 2.3× faster; the from-scratch baseline grounds the gain in a concrete, controlled number. The system is reproducible, continuously tested, and deployed as a live demo. Fully automated classification from weakly supervised labels remains hard; §6.2 marks the natural next steps.</p>
+    <p>We compared a custom SE-ResNet trained from scratch (0.814 macro AUC-ROC) against a DenseNet-121 adapted by transfer learning (0.846) on the 112,120-image NIH ChestX-ray14 database. Both solve a fourteen-class multi-label task and a binary screening task through a shared backbone with two heads. Only the from-scratch run used CLAHE and label smoothing; when both models use them, the gap is 1.7 points instead of 3.2. The transfer-learned model converges 2.3× faster; the from-scratch baseline grounds the gain in a concrete number. The system is reproducible, continuously tested, and deployed as a live demo. Fully automated classification from weakly supervised labels remains hard; §6.2 marks the natural next steps.</p>
 
   </div>
   <div class="foot"><span>CheXVision · Project Report</span><span class="pg">9</span></div>

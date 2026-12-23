@@ -189,7 +189,7 @@
       <div>
         <div class="eyebrow">Large-Scale Chest X-Ray Pathology Detection</div>
         <div class="title-hero">CheX<span class="accent">Vision</span>.</div>
-        <div class="title-sub">Comparing a custom SE-ResNet trained from scratch against a DenseNet-121 transfer-learning pipeline on 112,120 NIH chest X-rays — under identical evaluation conditions.</div>
+        <div class="title-sub">Comparing a custom SE-ResNet trained from scratch against a DenseNet-121 transfer-learning pipeline on 112,120 NIH chest X-rays — evaluated on the same validation split.</div>
       </div>
 
       <div class="title-meta">
@@ -314,7 +314,7 @@
         <span class="section-accent-rule"></span>
         <div class="section-number">— PART 01</div>
         <div class="section-title">Approach.</div>
-        <div class="section-desc">Two architectures, one data pipeline, one evaluation protocol. A custom SE-ResNet trained from scratch vs. DenseNet-121 transferred from ImageNet — a fair, head-to-head comparison under identical conditions.</div>
+        <div class="section-desc">Two architectures, one dataset, one evaluation protocol. A custom SE-ResNet trained from scratch vs. DenseNet-121 transferred from ImageNet — a head-to-head comparison on the same data split.</div>
       </div>
       <div class="foot"><span>04 / 18</span><span>Approach</span></div>
     </div>
@@ -422,7 +422,7 @@
           </div>
           <div>
             <div class="kv" style="margin-bottom: 8px;"><span class="k">Step 02 · Augmentation</span></div>
-            <div class="body">CLAHE (LAB space), HFlip, Rotate ±15°, RandomAffine, ColorJitter, GaussianBlur, RandomErasing.</div>
+            <div class="body">CLAHE (LAB space, optional), HFlip, Rotate ±15°, RandomAffine, ColorJitter, GaussianBlur, RandomErasing.</div>
           </div>
           <div>
             <div class="kv" style="margin-bottom: 8px;"><span class="k">Step 03 · Forward pass</span></div>
@@ -515,7 +515,7 @@
     <div class="slide-pad">
       <div class="topbar"><span class="brand">CheXVision</span><span>09 · Headline</span></div>
       <div class="eyebrow">Headline — best validation metrics</div>
-      <h2 class="slide-title">DenseNet-121 matches the CheXNet benchmark. The custom CNN trails by ~3.2 pp.</h2>
+      <h2 class="slide-title">DenseNet-121 reaches 0.846 macro AUC-ROC. The custom CNN trails by ~3.2 pp.</h2>
 
       <div class="grid" style="grid-template-columns: repeat(2, 1fr); gap: 36px; margin-top: 32px;">
         <!-- DenseNet card -->
@@ -561,7 +561,7 @@
               <div class="n" style="font-size: 52px;">0.6587</div>
             </div>
           </div>
-          <div class="s" style="margin-top: 18px; font-size: 17px;">Both models trained with identical preprocessing (CLAHE + label smoothing) — fully controlled comparison.</div>
+          <div class="s" style="margin-top: 18px; font-size: 17px;">Only this run used CLAHE + label smoothing. A later DenseNet run with both reached 0.831: a gap of 1.7 pp when both models use them.</div>
         </div>
       </div>
 
@@ -637,7 +637,7 @@
     <div class="slide-pad">
       <div class="topbar"><span class="brand">CheXVision</span><span>12 · Benchmark</span></div>
       <div class="eyebrow">Benchmark positioning</div>
-      <h2 class="slide-title">We match the seminal CheXNet result, at a fraction of the compute.</h2>
+      <h2 class="slide-title">CheXNet's 0.841 is our reference value, not a ranking.</h2>
 
       <div style="flex: 1; display: flex; align-items: center; justify-content: center; margin-top: 20px;">
         <svg viewBox="0 0 1600 460" style="width:100%; max-height: 460px;">
@@ -679,7 +679,7 @@
       </div>
 
       <div style="padding: 22px 28px; border: 1px solid var(--rule); border-left: 3px solid var(--blue); border-radius: 8px; background: var(--panel); margin-top: 20px;">
-        <div class="body" style="color: var(--ink);"><strong>Context.</strong> CheXNet (Rajpurkar et al., 2017) established DenseNet-121 as the standard for this dataset. Our pipeline reproduces &amp; slightly exceeds it — on a single free Kaggle GPU, 18 epochs, 7.9M params. The custom scratch model is +6.6 pp over the 2017 NIH paper that published the dataset.</div>
+        <div class="body" style="color: var(--ink);"><strong>Context.</strong> CheXNet (Rajpurkar et al., 2017) established DenseNet-121 as the standard for this dataset. Its 0.841 comes from its own test split, our 0.8459 from the validation split that also chose the checkpoint, so the two cannot be ranked. Ours used a single free Kaggle GPU and 7.9M params, with the best checkpoint at epoch 18. The 2017 NIH paper that published the dataset is a reference value in the same way.</div>
       </div>
 
       <div class="foot"><span>14 / 18</span><span>Macro AUC-ROC comparison</span></div>
@@ -729,7 +729,7 @@
           </tr>
           <tr>
             <td class="row-label">Our read</td>
-            <td>A strong "sanity baseline" and ablation for the ImageNet-prior question.</td>
+            <td>A strong "sanity baseline" for the ImageNet-prior question.</td>
             <td><strong>Our strongest model — research-grade.</strong> Informative, but not clinically actionable: held-out test and external validation come first.</td>
           </tr>
         </tbody>
@@ -771,7 +771,7 @@
           <div class="kv" style="margin-bottom: 14px; margin-top: 28px;"><span class="k">Compute envelope</span></div>
           <ul class="list">
             <li>Single free T4 GPU on Kaggle, 30 h/week cap — no hyperparameter sweeps, no cross-validation.</li>
-            <li>Both models trained once each — no repeat runs, so the 1.7 pp gap carries no confidence interval.</li>
+            <li>Each configuration trained once — no repeat runs, so neither the reported 3.2 pp gap nor the 1.7 pp gap with CLAHE + label smoothing in both carries a confidence interval.</li>
           </ul>
         </div>
       </div>

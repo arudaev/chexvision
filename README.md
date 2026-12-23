@@ -65,7 +65,7 @@ We implement and compare two deep learning approaches on two distinct tasks:
 - **112,120 images** – true big-data scale requiring efficient data pipelines
 - **Medical AI** – directly applicable to clinical decision support
 - **CheXNet** (Rajpurkar et al., 2017) – landmark paper achieving radiologist-level performance on this exact dataset
-- **From-scratch vs. transfer learning** – rigorous comparison under identical evaluation conditions
+- **From-scratch vs. transfer learning** – comparison on the same validation split and metrics
 
 ---
 
@@ -79,11 +79,11 @@ We implement and compare two deep learning approaches on two distinct tasks:
 | Best checkpoint epoch | 41 | **18** | −23 |
 | Trainable parameters | ≈23 M | ≈7.9 M | – |
 
-*Validation split at each model's best checkpoint. CheXNet reference (Rajpurkar et al., 2017): 0.841 macro AUC-ROC. Both models trained with identical preprocessing (CLAHE + label smoothing ε=0.1).*
+*Validation split at each model's best checkpoint. CheXNet reference (Rajpurkar et al., 2017): 0.841 macro AUC-ROC on its own test split. Only the Model 1 run used CLAHE and label smoothing (ε=0.1); the Model 2 run used neither. A later DenseNet run with both reached 0.831, so when both models use them the gap is 1.7 points.*
 
 **Per-class AUC-ROC (DenseNet-121):** strongest on high-contrast, globally-shaped findings – Edema 0.926, Hernia 0.924, Emphysema 0.911, Cardiomegaly 0.901; weakest on diffuse, label-noisy findings – Pneumonia 0.740, Infiltration 0.713. Both models follow the same class-difficulty ranking, indicating the ceiling is set by data quality, not architecture.
 
-The transfer-learned DenseNet surpasses the CheXNet reference and converges 2.3× faster while training fewer parameters. The from-scratch model (0.814 macro AUC) provides a controlled baseline under identical preprocessing, quantifying the value of ImageNet pretraining on medical imagery.
+The transfer-learned DenseNet converges 2.3× faster while training fewer parameters. The from-scratch model (0.814 macro AUC) provides a baseline for the value of ImageNet pretraining on medical imagery. The CheXNet number is a reference value, not a ranking: our validation split also chose the checkpoints.
 
 ---
 
@@ -120,7 +120,7 @@ flowchart TB
 flowchart TD
     DS[("🗄️ arudaev/chest-xray-14-320\n112,120 images · 36 shards · ~7.97 GB")]
     DS -->|snapshot_download| PREP["data/images  ·  data/labels.csv\ntrain 78,468  ·  val 11,210  ·  test 22,442"]
-    PREP --> AUG["Augmentation Pipeline\nCLAHE (LAB space) · HFlip · Rotate±15°\nRandomAffine · ColorJitter · RandomErasing"]
+    PREP --> AUG["Augmentation Pipeline\nCLAHE (LAB space, optional) · HFlip · Rotate±15°\nRandomAffine · ColorJitter · RandomErasing"]
     AUG --> FWD["⚡ Model Forward Pass\ntorch.cuda.amp.autocast · fp16"]
     FWD --> ML["multilabel_logits  B×14\nWeighted BCE + pos_weight · 14 classes"]
     FWD --> BIN["binary_logits  B×1\nBCE · Normal vs. Abnormal"]
@@ -287,10 +287,10 @@ python scripts/push_models.py --checkpoint checkpoints/CheXVision-DenseNet_best.
 
 ### Preprocessing & Training Improvements
 
-Both models share the same input pipeline and training regularisation:
+The current configuration applies the following to both models. Of the two runs in the results table, only Model 1's used them:
 
 - **CLAHE** (Contrast Limited Adaptive Histogram Equalisation): applied in LAB colour space before any augmentation – enhances local contrast for low-contrast findings (Nodule, Infiltration, Pneumonia) without global brightness shifts
-- **Label smoothing** (ε = 0.1): positive targets → 0.9, negative targets → 0.05 – regularises against noisy NIH patient-level labels
+- **Label smoothing** (ε = 0.1): positive targets → 0.95, negative targets → 0.05 – regularises against noisy NIH patient-level labels
 
 ### Model 1 – Custom CNN (Trained from Random Init)
 
@@ -310,7 +310,7 @@ Following the CheXNet approach (Rajpurkar et al., 2017):
 - **Backbone**: DenseNet-121 pretrained on ImageNet
 - **Two-phase fine-tuning**: freeze backbone (epochs 1–5) → full end-to-end fine-tuning (epoch 6+)
 - **Dual heads** replacing the original 1000-class classifier
-- **Loss**: per-label weighted binary cross-entropy (same as Model 1 for a fair comparison)
+- **Loss**: per-label weighted binary cross-entropy (same class weighting as Model 1)
 - **Optimizer**: AdamW + warm-up + cosine annealing; batch size 24 + gradient accumulation ×4 = effective batch 96
 
 ---
