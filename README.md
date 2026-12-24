@@ -119,7 +119,7 @@ flowchart TB
 ```mermaid
 flowchart TD
     DS[("🗄️ arudaev/chest-xray-14-320\n112,120 images · 36 shards · ~7.97 GB")]
-    DS -->|snapshot_download| PREP["data/images  ·  data/labels.csv\ntrain 78,468  ·  val 11,210  ·  test 22,442"]
+    DS -->|snapshot_download| PREP["data/images  ·  data/labels.csv\ntrain 77,967  ·  val 8,557  ·  test 25,596"]
     PREP --> AUG["Augmentation Pipeline\nCLAHE (LAB space, optional) · HFlip · Rotate±15°\nRandomAffine · ColorJitter · RandomErasing"]
     AUG --> FWD["⚡ Model Forward Pass\ntorch.cuda.amp.autocast · fp16"]
     FWD --> ML["multilabel_logits  B×14\nWeighted BCE + pos_weight · 14 classes"]
@@ -277,9 +277,9 @@ python scripts/push_models.py --checkpoint checkpoints/CheXVision-DenseNet_best.
 
 | Split | Images |
 |-------|--------|
-| Train | 78,468 (70 %) |
-| Validation | 11,210 (10 %) |
-| Test | 22,442 (20 %) |
+| Train | 77,967 (69.5 %) |
+| Validation | 8,557 (7.6 %) |
+| Test | 25,596 (22.8 %) |
 
 ---
 

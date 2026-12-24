@@ -409,7 +409,7 @@
 
     let y = cyY + cyH + 30;
     s += down(cyY + cyH, y);
-    s += nodeV(y, 76, { title: 'Deterministic split', lines: ['train 78,468 · val 11,210', 'test 22,442'] });
+    s += nodeV(y, 76, { title: 'Deterministic split', lines: ['train 77,967 · val 8,557', 'test 25,596'] });
 
     y += 76 + 30; let py = y - 30;
     s += down(py, y);

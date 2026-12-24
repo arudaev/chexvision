@@ -224,7 +224,7 @@ def _render_pipeline_diagram() -> str:
     return """```mermaid
 flowchart TD
     DS[("🗄️ arudaev/chest-xray-14-320\n112,120 images · 36 shards · ~7.97 GB")]
-    DS -->|snapshot_download| PREP["📂 data/images · data/labels.csv\ntrain 78,468 · val 11,210 · test 22,442"]
+    DS -->|snapshot_download| PREP["📂 data/images · data/labels.csv\ntrain 77,967 · val 8,557 · test 25,596"]
     PREP --> AUG["Augmentation Pipeline\nHFlip · Rotate±15° · RandomAffine\nColorJitter · GaussianBlur · RandomErasing"]
     AUG --> FWD["⚡ Model Forward Pass\ntorch.cuda.amp.autocast · fp16"]
     FWD --> ML["multilabel_logits B×14\nWeightedBCE + pos_weight · 14 classes"]

@@ -69,15 +69,15 @@
     <p>We use NIH ChestX-ray14 (Wang et al., 2017), one of the largest publicly available labelled chest X-ray collections: 112,120 frontal-view images from 30,805 unique patients, each tagged with zero or more of fourteen pathology labels mined from radiology reports by natural language processing. The labels are Atelectasis, Cardiomegaly, Effusion, Infiltration, Mass, Nodule, Pneumonia, Pneumothorax, Consolidation, Edema, Emphysema, Fibrosis, Pleural Thickening, and Hernia. Images with none of these findings are labelled "No Finding".</p>
 
     <h3 class="sub"><span class="n">2.1</span>Data partition</h3>
-    <p>We shuffle the database once into a fixed 70/10/20 partition for training, validation, and testing, and store the assignment alongside the images so it is identical across every run and every model. The partition is frozen for reproducibility, and the test split is withheld from all model selection. Table 1 summarises the splits.</p>
+    <p>The test split is NIH's official test list; validation is about a tenth of the official train/validation list, chosen by a file-name hash. The assignment is stored with the images and identical for every run and model. The partition is frozen for reproducibility, and the test split is withheld from all model selection. Table 1 summarises the splits.</p>
 
     <table class="tbl-tight">
-      <caption><span class="lab">Table 1.</span> Image counts for the fixed 70/10/20 partition of NIH ChestX-ray14.</caption>
+      <caption><span class="lab">Table 1.</span> Image counts for the fixed partition of NIH ChestX-ray14.</caption>
       <thead><tr><th>Split</th><th class="num">Images</th><th class="num">Share</th><th>Role</th></tr></thead>
       <tbody>
-        <tr><td>Train</td><td class="num">78,468</td><td class="num">70%</td><td>Parameter learning</td></tr>
-        <tr><td>Validation</td><td class="num">11,210</td><td class="num">10%</td><td>Early stopping, selection, reported numbers</td></tr>
-        <tr><td>Test</td><td class="num">22,442</td><td class="num">20%</td><td>Held out for final evaluation</td></tr>
+        <tr><td>Train</td><td class="num">77,967</td><td class="num">69.5%</td><td>Parameter learning</td></tr>
+        <tr><td>Validation</td><td class="num">8,557</td><td class="num">7.6%</td><td>Early stopping, selection, reported numbers</td></tr>
+        <tr><td>Test</td><td class="num">25,596</td><td class="num">22.8%</td><td>Held out for final evaluation</td></tr>
         <tr><td><b>Total</b></td><td class="num"><b>112,120</b></td><td class="num">100%</td><td></td></tr>
       </tbody>
     </table>
@@ -312,7 +312,7 @@
       <li><b>Classification, not localization.</b> Both models output image-level probabilities only — no lesion bounding boxes or spatial maps. The demo is a screening classifier, not a detector.</li>
       <li><b>Moderate performance ceiling.</b> The DenseNet reaches 0.846 macro AUC; binary AUC is 0.787 and F1 is 0.674. Informative, but not clinically actionable without further validation.</li>
       <li><b>Label noise.</b> ChestX-ray14 labels are report-mined rather than annotator-verified, placing a hard ceiling on AUC — especially for diffuse findings such as Infiltration and Pneumonia.</li>
-      <li><b>Validation figures only.</b> All metrics are from the checkpoint-selection split; the 22,000-image test partition is held out and should be evaluated before any external claim.</li>
+      <li><b>Validation figures only.</b> All metrics are from the checkpoint-selection split; the 25,596-image test partition is held out and should be evaluated before any external claim. Validation images are held out per image, not per patient: 6,892 of the 8,557 (81%) show a patient who is also in training, so both models' validation scores may be optimistic.</li>
       <li><b>Single training run per configuration.</b> No hyperparameter sweep, no cross-validation, and no repeat runs — stochasticity in optimisation means reported differences carry no confidence intervals.</li>
       <li><b>No external validation; educational use only.</b> Trained on one institution's distribution; performance will degrade on different equipment or populations. Predictions must not substitute for professional medical judgement.</li>
     </ul>
