@@ -154,33 +154,28 @@ def _safe_metric(history: dict[str, Any] | None, key: str) -> float | None:
     return float(max(values))
 
 
-# CheXNet (Rajpurkar et al., 2017) reported this macro AUC-ROC on a comparable split.
-CHEXNET_BENCHMARK_AUC = 0.841
-
-
 def _benchmark_comparison(model_name: str, model_type: str, best_auc: Any) -> str:
-    """Honest one-line comparison of this model's macro AUC against the CheXNet benchmark.
+    """Place this model's macro AUC beside the CheXNet reference value without ranking them.
 
-    Rendered per-model: only DenseNet shares CheXNet's transfer-learning setup, while the
-    scratch network is framed as approaching the benchmark without pretrained weights.
+    CheXNet's number comes from its own test split; ours comes from the validation split that
+    also selected the checkpoint, so a gap between the two would not be meaningful.
     """
     if not isinstance(best_auc, (int, float)):
         return f"{model_name}'s macro AUC-ROC will be reported here after the first successful run."
 
-    gap = CHEXNET_BENCHMARK_AUC - float(best_auc)
-    if gap <= 0:
-        relation = f"matches this benchmark, reaching **{best_auc:.4f}** macro AUC-ROC"
-    else:
-        relation = f"reaches **{best_auc:.4f}** macro AUC-ROC — within **{gap:.3f}** of this benchmark"
+    relation = (
+        f"reaches **{best_auc:.4f}** macro AUC-ROC on the validation split that also selected "
+        f"the checkpoint, so the two numbers cannot be ranked."
+    )
 
     if model_type == "densenet":
         return (
-            f"{model_name} {relation} on the validation split, trained at 320×320 resolution "
+            f"{model_name} {relation} It was trained at 320×320 resolution "
             f"with an added binary head under a fixed Kaggle GPU budget."
         )
     return (
         f"{model_name}, a custom residual SE-network trained **from scratch with no pretrained "
-        f"weights**, {relation}."
+        f"weights**, {relation}"
     )
 
 
@@ -507,7 +502,7 @@ It outputs two predictions per image:
 ## CheXNet Benchmark Context
 
 CheXNet (Rajpurkar et al., 2017) — the seminal paper establishing DenseNet-121 for chest X-ray
-classification — reported **0.841 macro AUC-ROC** on a comparable split of this dataset.
+classification — reported **0.841 macro AUC-ROC** on its own test split of this dataset.
 {benchmark_comparison} See the
 [CheXVision demo]({DEMO_SPACE_URL}) for live inference, or the
 [presentation deck]({PRESENTATION_DECK_URL}) for the project walkthrough.

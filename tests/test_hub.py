@@ -83,3 +83,6 @@ def test_render_model_card_includes_dataset_and_metrics() -> None:
     assert "Best validation macro AUC-ROC: `0.9132`" in card
     assert "Best validation binary AUC-ROC: `0.8810`" in card
     assert "Best validation binary F1: `0.6100`" in card
+    assert "on its own test split" in card
+    assert "the two numbers cannot be ranked" in card
+    assert "this benchmark" not in card
