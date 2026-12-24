@@ -79,7 +79,7 @@ We implement and compare two deep learning approaches on two distinct tasks:
 | Best checkpoint epoch | 41 | **18** | −23 |
 | Trainable parameters | ≈23 M | ≈7.9 M | – |
 
-*Validation split at each model's best checkpoint. CheXNet reference (Rajpurkar et al., 2017): 0.841 macro AUC-ROC on its own test split. Only the Model 1 run used CLAHE and label smoothing (ε=0.1); the Model 2 run used neither. A later DenseNet run with both reached 0.831, so when both models use them the gap is 1.7 points.*
+*Validation split: macro AUC at each model's best checkpoint, binary AUC and F1 at their own best epoch. CheXNet reference (Rajpurkar et al., 2017): 0.841 macro AUC-ROC on its own test split. Only the Model 1 run used CLAHE and label smoothing (ε=0.1); the Model 2 run used neither. A later DenseNet run with both reached 0.831, so when both models use them the gap is 1.7 points.*
 
 **Per-class AUC-ROC (DenseNet-121):** strongest on high-contrast, globally-shaped findings – Edema 0.926, Hernia 0.924, Emphysema 0.911, Cardiomegaly 0.901; weakest on diffuse, label-noisy findings – Pneumonia 0.740, Infiltration 0.713. Both models follow the same class-difficulty ranking, indicating the ceiling is set by data quality, not architecture.
 

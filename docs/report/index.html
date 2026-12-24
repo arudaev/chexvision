@@ -206,13 +206,13 @@
     </figure>
 
     <h2 class="sec span"><span class="n">5</span>Experiments and Results</h2>
-    <p>All numbers below are measured on the held-out validation split at each model's best checkpoint, selected by macro AUC-ROC. The multi-label task is evaluated with per-class and macro AUC-ROC, the binary task with AUC-ROC and F1.</p>
+    <p>All numbers below are measured on the held-out validation split. Macro and per-class AUC-ROC are taken at each model's best checkpoint, selected by macro AUC-ROC; binary AUC-ROC and F1 are each metric's best value over all epochs. The multi-label task is evaluated with per-class and macro AUC-ROC, the binary task with AUC-ROC and F1.</p>
 
     <h3 class="sub"><span class="n">5.1</span>Overall comparison</h3>
     <p>Table 4 reports the headline metrics. The transfer-learned DenseNet is higher on every metric, reaching a macro AUC-ROC of 0.846 against 0.814 for the from-scratch network — a gain of 3.2 points. A later DenseNet run with the same CLAHE and label-smoothing settings as the from-scratch run reached 0.831, so when both models use them the gap is 1.7 points. The reported DenseNet also converges faster, reaching its best checkpoint at epoch 18 against epoch 41, despite fewer trainable parameters. The published CheXNet result of 0.841 is a reference value only: it comes from that work's own test split, ours from the validation split that also selected the checkpoint, so the two cannot be ranked.</p>
 
     <table class="nb">
-      <caption><span class="lab">Table 4.</span> Validation-split performance at each model's best checkpoint. Higher is better for all metrics except the epoch.</caption>
+      <caption><span class="lab">Table 4.</span> Validation-split performance: macro AUC at each model's best checkpoint, binary AUC and F1 at their own best epoch. Higher is better for all metrics except the epoch.</caption>
       <thead><tr><th>Metric</th><th class="num">M1 · Scratch</th><th class="num">M2 · Transfer</th><th class="num">Δ</th></tr></thead>
       <tbody>
         <tr><td>Multi-label macro AUC <span class="small">(primary)</span></td><td class="num">0.8141</td><td class="num"><b>0.8459</b></td><td class="num"><span class="pos">+0.0318</span></td></tr>
@@ -381,7 +381,7 @@
     </ol>
 
     <footer class="note span">
-      CheXVision — Project Work, AIN, Deep Learning and Big Data. Educational use only; not a medical device. All reported metrics are on the validation split at each model's best checkpoint.
+      CheXVision — Project Work, AIN, Deep Learning and Big Data. Educational use only; not a medical device. All reported metrics are on the validation split: macro and per-class AUC at each model's best checkpoint, binary AUC and F1 at their own best epoch.
     </footer>
 
   </div>
